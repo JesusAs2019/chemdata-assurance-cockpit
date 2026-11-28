@@ -1,0 +1,224 @@
+"""
+Sovereign Energy Data Engineering & Industrial Assurance API
+Module: chemdata-assurance-cockpit
+Author: ChemData & AI Consulting
+"""
+
+import hashlib
+import json
+import sqlite3
+import uuid
+from datetime import datetime, timezone
+from typing import Any, Dict, List, Literal, Optional
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
+from assurance_engine import SovereignAuditVault
+
+app = FastAPI(
+    title="ChemData Sovereign Energy & AI Assurance API",
+    description=(
+        "Deterministic physical validation gateway for UK hydrogen infrastructure and "
+        "regulatory BNA/CDI arbitration engine. Engineered by ChemData & AI Consulting."
+    ),
+    version="1.0.0",
+    docs_url="/docs",
+    redoc_url="/redoc",
+)
+
+# Enable CORS for chemdataai.com, Lovable preview domains, and local development
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "https://chemdataai.com",
+        "https://www.chemdataai.com",
+        "http://localhost:3000",
+        "http://localhost:5173",
+        "http://localhost:8501",
+    ],
+    allow_origin_regex=r"https://.*\.lovable\.(app|dev)$",
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+vault = SovereignAuditVault("sovereign_audit_vault.db")
+
+
+# ---------------------------------------------------------------------------
+# Request & Response Contracts
+# ---------------------------------------------------------------------------
+
+class TelemetryEvaluateRequest(BaseModel):
+    asset_id: str = Field(default="UK-H2-TEES01", description="Sovereign asset identifier")
+    pressure_bar: float = Field(..., description="Operating line pressure in bar")
+    temperature_c: float = Field(..., description="Line temperature in Celsius")
+    h2_purity_pct: float = Field(..., description="Hydrogen purity percentage (ISO 14687)")
+    flow_rate_nm3h: float = Field(..., description="Volumetric flow rate in Nm3/h")
+    embrittlement_index: float = Field(..., description="Normalized acoustic/strain risk index")
+    operator_override: bool = Field(default=False, description="Manual operator override flag")
+
+
+class TelemetryEvaluateResponse(BaseModel):
+    gate_status: Literal["VERIFIED", "QUARANTINED"]
+    reason: str
+    payload_sha256: str
+    evaluated_at_utc: str
+    asset_id: str
+
+
+class CdiArbitrationRequest(BaseModel):
+    customer_id: str = Field(..., min_length=3, description="Unique energy account identifier")
+    mpan: str = Field(..., description="13-digit UK Electricity Meter Point Administration Number")
+    tariff_type: str = Field(..., description="Active customer energy tariff code")
+    gdpr_consent: bool = Field(..., description="Explicit GDPR marketing opt-in flag")
+    psr_vulnerable: bool = Field(..., description="Priority Services Register vulnerability flag")
+    days_since_last_contact: int = Field(..., ge=0, description="Days elapsed since last outbound touchpoint")
+
+
+class CdiArbitrationResponse(BaseModel):
+    customer_id: str
+    arbitration_status: Literal[
+        "CLEARED_FOR_SFTP_ACTIVATION",
+        "REJECTED_SCHEMA_CONTRACT",
+        "SUPPRESSED_PSR_SAFEGUARD",
+        "SUPPRESSED_GDPR_OPT_OUT",
+        "SUPPRESSED_FATIGUE_COOLDOWN",
+    ]
+    cdc_hash_diff: str
+    sftp_manifest: Dict[str, Any]
+
+
+# ---------------------------------------------------------------------------
+# Endpoints
+# ---------------------------------------------------------------------------
+
+@app.get("/health", tags=["System"])
+def health_check() -> Dict[str, str]:
+    """Verifies sovereign API uptime and local vault availability."""
+    return {
+        "status": "operational",
+        "provider": "ChemData & AI Consulting",
+        "sovereignty_mode": "UK_ON_PREMISE_READY",
+        "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+    }
+
+
+@app.post(
+    "/api/v1/assurance/evaluate",
+    response_model=TelemetryEvaluateResponse,
+    tags=["Sovereign Assurance Gateway"],
+)
+def evaluate_hydrogen_telemetry(payload: TelemetryEvaluateRequest) -> TelemetryEvaluateResponse:
+    """
+    Evaluates incoming hydrogen pipeline telemetry against deterministic physical
+    and thermodynamic boundary conditions and logs the SHA-256 digest to the vault.
+    """
+    raw_dict = payload.model_dump()
+    raw_dict["timestamp_utc"] = datetime.now(timezone.utc).isoformat()
+
+    serialized = json.dumps(raw_dict, sort_keys=True)
+    payload_sha256 = hashlib.sha256(serialized.encode("utf-8")).hexdigest()
+    status, reason = vault.evaluate_and_log(raw_dict)
+
+    return TelemetryEvaluateResponse(
+        gate_status=status,
+        reason=reason,
+        payload_sha256=payload_sha256,
+        evaluated_at_utc=raw_dict["timestamp_utc"],
+        asset_id=payload.asset_id,
+    )
+
+
+@app.get("/api/v1/assurance/ledger", tags=["Sovereign Assurance Gateway"])
+def get_audit_ledger(limit: int = 50) -> Dict[str, Any]:
+    """Returns summary integrity metrics and the latest cryptographic audit records."""
+    if limit < 1 or limit > 500:
+        raise HTTPException(status_code=400, detail="Limit must be between 1 and 500.")
+
+    with sqlite3.connect(vault.db_path) as conn:
+        conn.row_factory = sqlite3.Row
+        rows = conn.execute(
+            "SELECT * FROM telemetry_audit_log ORDER BY audit_id DESC LIMIT ?",
+            (limit,),
+        ).fetchall()
+
+    records: List[Dict[str, Any]] = []
+    verified = 0
+    quarantined = 0
+
+    for row in rows:
+        if row["gate_status"] == "VERIFIED":
+            verified += 1
+        else:
+            quarantined += 1
+        records.append(
+            {
+                "audit_id": row["audit_id"],
+                "ingested_at_utc": row["ingested_at_utc"],
+                "asset_id": row["asset_id"],
+                "gate_status": row["gate_status"],
+                "payload_sha256": row["payload_sha256"],
+                "reason": row["reason"],
+                "telemetry": json.loads(row["raw_json"]),
+            }
+        )
+
+    total = len(records)
+    integrity_rate = round((verified / total) * 100.0, 2) if total > 0 else 100.0
+
+    return {
+        "metrics": {
+            "total_evaluated": total,
+            "verified_count": verified,
+            "quarantined_count": quarantined,
+            "deterministic_integrity_rate_pct": integrity_rate,
+        },
+        "records": records,
+    }
+
+
+@app.post(
+    "/api/v1/cdi/arbitrate",
+    response_model=CdiArbitrationResponse,
+    tags=["Lakehouse CDI & BNA Engine"],
+)
+def arbitrate_customer_activation(record: CdiArbitrationRequest) -> CdiArbitrationResponse:
+    """
+    Computes deterministic SHA-256 CDC hash_diff for Delta Lake SCD Type 2 tracking,
+    enforces UK energy BNA compliance rules, and generates an SFTP delivery manifest.
+    """
+    cdc_source = f"{record.customer_id}|{record.mpan}|{record.tariff_type}|{record.gdpr_consent}|{record.psr_vulnerable}"
+    cdc_hash_diff = hashlib.sha256(cdc_source.encode("utf-8")).hexdigest()
+
+    if not (record.mpan.isdigit() and len(record.mpan) == 13):
+        verdict = "REJECTED_SCHEMA_CONTRACT"
+    elif record.psr_vulnerable:
+        verdict = "SUPPRESSED_PSR_SAFEGUARD"
+    elif not record.gdpr_consent:
+        verdict = "SUPPRESSED_GDPR_OPT_OUT"
+    elif record.days_since_last_contact < 30:
+        verdict = "SUPPRESSED_FATIGUE_COOLDOWN"
+    else:
+        verdict = "CLEARED_FOR_SFTP_ACTIVATION"
+
+    manifest_payload = {
+        "batch_id": f"BNA-{uuid.uuid4().hex[:10].upper()}",
+        "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+        "provider": "ChemData & AI Consulting",
+        "customer_id": record.customer_id,
+        "arbitration_verdict": verdict,
+        "eligible_record_count": 1 if verdict == "CLEARED_FOR_SFTP_ACTIVATION" else 0,
+        "cdc_hash_diff": cdc_hash_diff,
+    }
+    manifest_checksum = hashlib.sha256(
+        json.dumps(manifest_payload, sort_keys=True).encode("utf-8")
+    ).hexdigest()
+    manifest_payload["sha256_manifest_checksum"] = manifest_checksum
+
+    return CdiArbitrationResponse(
+        customer_id=record.customer_id,
+        arbitration_status=verdict,
+        cdc_hash_diff=cdc_hash_diff,
+        sftp_manifest=manifest_payload,
+    )
