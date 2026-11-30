@@ -48,7 +48,6 @@ An end-to-end, sovereign energy data engineering platform built for UK critical 
    - High-contrast Streamlit and Plotly control room interface allowing engineers to inspect thermodynamic operating envelopes, test edge-case sensor payloads, and audit quarantined anomalies in real time.
 
 ## Kimball Dimensional Star Schema (ERD)
-
 ```mermaid
 erDiagram
     fact_telemetry_assurance ||--o{ dim_energy_asset : "asset_key (FK)"
@@ -96,7 +95,7 @@ erDiagram
         varchar shift_window
         varchar calendar_quarter
     }
-
+```
 
     chemdata-assurance-cockpit/
 ├── .github/workflows/ci.yml       # Automated GitHub Actions CI (11 pytest assertions)
