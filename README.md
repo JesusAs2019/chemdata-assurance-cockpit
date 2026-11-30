@@ -3,6 +3,8 @@
 [![Assurance Cockpit CI](https://github.com/JesusAs2019/chemdata-assurance-cockpit/actions/workflows/ci.yml/badge.svg)](https://github.com/JesusAs2019/chemdata-assurance-cockpit/actions/workflows/ci.yml)
 [![Live Swagger API](https://img.shields.io/badge/Live_API-Swagger_UI-0D9488?style=flat&logo=fastapi)](https://chemdata-assurance-cockpit.onrender.com/docs)
 [![Kimball Star Schema](https://img.shields.io/badge/Data_Warehouse-Kimball_Star_Schema-0F172A?style=flat&logo=postgresql)](https://chemdata-assurance-cockpit.onrender.com/api/v1/warehouse/analytics)
+[![Live Swagger API](https://img.shields.io/badge/Live_API-Swagger_UI-0D9488?style=flat&logo=fastapi)](https://chemdata-assurance-cockpit.onrender.com/docs)
+[![Kimball Star Schema](https://img.shields.io/badge/Data_Warehouse-Kimball_Star_Schema-0F172A?style=flat&logo=postgresql)](https://chemdata-assurance-cockpit.onrender.com/api/v1/warehouse/analytics)
 
 **Author:** ChemData & AI Consulting
 
@@ -136,4 +138,5 @@ uvicorn api:app --reload --port 8000
 ```
 streamlit run app.py
 ```
+
 
