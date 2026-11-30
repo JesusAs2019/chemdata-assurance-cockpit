@@ -96,7 +96,8 @@ erDiagram
         varchar calendar_quarter
     }
 ```
-
+# **Repository Structure** 
+```   
     chemdata-assurance-cockpit/
 ├── .github/workflows/ci.yml       # Automated GitHub Actions CI (11 pytest assertions)
 ├── sql/
@@ -110,17 +111,26 @@ erDiagram
 ├── assurance_engine.py            # Pydantic v2 validation gateway & SQLite audit vault
 ├── warehouse_analytics.py         # Incremental Star Schema ETL & window-function SQL engine
 └── requirements.txt               # Python 3.12 runtime & testing dependencies
+```
 
-
+# Create and activate virtual environment
+```
 python -m venv .venv
 source .venv/bin/activate  # On Windows: .\.venv\Scripts\Activate.ps1
+```
+# Dependency Installation
+```
 pip install -r requirements.txt
-
+```
 # Run all 11 unit, API, and SQL warehouse verification tests
+```
 pytest -v
-
+```
 # Launch the FastAPI microservice (Swagger UI at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs))
+```
 uvicorn api:app --reload --port 8000
-
+```
 # Launch the Streamlit Human-in-the-Loop Cockpit (http://localhost:8501)
+```
 streamlit run app.py
+```
