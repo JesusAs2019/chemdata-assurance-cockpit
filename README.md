@@ -43,7 +43,7 @@ An end-to-end, sovereign energy data engineering platform built for UK critical 
 4. **Production FastAPI Microservice (`api.py`)**
 
    - Exposes REST endpoints with OpenAPI/Swagger documentation (`/docs`) for real-time telemetry validation (`/api/v1/assurance/evaluate`), audit ledger inspection (`/api/v1/assurance/ledger`), Kimball Star Schema BI analytics (`/api/v1/warehouse/analytics`), and UK MPAN/PSR/GDPR BNA customer arbitration (`/api/v1/cdi/arbitrate`).
-   - Live API Deployment: `https://chemdata-assurance-cockpit.onrender.com/docs`
+   - Live API Deployment: (https://chemdata-assurance-cockpit.onrender.com/docs)
 
 5. **Human-in-the-Loop Engineering Cockpit (`app.py`)**
 
