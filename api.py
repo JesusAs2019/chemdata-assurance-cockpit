@@ -14,6 +14,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from assurance_engine import SovereignAuditVault
+from warehouse_analytics import DimensionalAssuranceWarehouse
 
 app = FastAPI(
     title="ChemData Sovereign Energy & AI Assurance API",
@@ -43,7 +44,7 @@ app.add_middleware(
 )
 
 vault = SovereignAuditVault("sovereign_audit_vault.db")
-
+warehouse = DimensionalAssuranceWarehouse("sovereign_audit_vault.db")
 
 # ---------------------------------------------------------------------------
 # Request & Response Contracts
@@ -175,6 +176,22 @@ def get_audit_ledger(limit: int = 50) -> Dict[str, Any]:
             "deterministic_integrity_rate_pct": integrity_rate,
         },
         "records": records,
+    }
+
+
+@app.get("/api/v1/warehouse/analytics", tags=["Enterprise Star Schema Warehouse"])
+def get_warehouse_star_schema_analytics() -> Dict[str, Any]:
+    """
+    Synchronizes raw audit vault logs into the Kimball Star Schema
+    (fact_telemetry_assurance + dim_energy_asset + dim_gateway_verdict + dim_date_hour)
+    and executes multi-table aggregations and SQL window functions.
+    """
+    newly_loaded = warehouse.sync_from_audit_vault()
+    return {
+        "warehouse_model": "Kimball Star Schema (3 Dimensions, 1 Fact)",
+        "newly_synced_facts": newly_loaded,
+        "regional_integrity_summary": warehouse.get_regional_integrity_summary(),
+        "pressure_transient_windows": warehouse.get_pressure_transient_window_analysis(),
     }
 
 
