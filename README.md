@@ -1,6 +1,8 @@
-# ChemData Industrial Assurance & Dimensional Warehouse (Sovereign AI Edition)
+﻿# ChemData Industrial Assurance & Dimensional Warehouse (Sovereign AI Edition)
 
 [![Assurance Cockpit CI](https://github.com/JesusAs2019/chemdata-assurance-cockpit/actions/workflows/ci.yml/badge.svg)](https://github.com/JesusAs2019/chemdata-assurance-cockpit/actions/workflows/ci.yml)
+[![Live Swagger API](https://img.shields.io/badge/Live_API-Swagger_UI-0D9488?style=flat&logo=fastapi)](https://chemdata-assurance-cockpit.onrender.com/docs)
+[![Kimball Star Schema](https://img.shields.io/badge/Data_Warehouse-Kimball_Star_Schema-0F172A?style=flat&logo=postgresql)](https://chemdata-assurance-cockpit.onrender.com/api/v1/warehouse/analytics)
 
 **Author:** ChemData & AI Consulting
 
@@ -99,18 +101,18 @@ erDiagram
 # **Repository Structure** 
 ```   
     chemdata-assurance-cockpit/
-├── .github/workflows/ci.yml       # Automated GitHub Actions CI (11 pytest assertions)
-├── sql/
-│   └── star_schema_warehouse.sql  # Production PostgreSQL Kimball Star Schema DDL & BI View
-├── tests/
-│   ├── test_assurance_engine.py   # Physical, thermodynamic & SHA-256 vault tests
-│   ├── test_api.py                # FastAPI endpoint & arbitration contract tests
-│   └── test_warehouse_sql.py      # Star Schema ETL, foreign-key & SQL window tests
-├── api.py                         # FastAPI microservice & CORS-enabled REST gateway
-├── app.py                         # Streamlit human-in-the-loop engineering cockpit
-├── assurance_engine.py            # Pydantic v2 validation gateway & SQLite audit vault
-├── warehouse_analytics.py         # Incremental Star Schema ETL & window-function SQL engine
-└── requirements.txt               # Python 3.12 runtime & testing dependencies
+â”œâ”€â”€ .github/workflows/ci.yml       # Automated GitHub Actions CI (11 pytest assertions)
+â”œâ”€â”€ sql/
+â”‚   â””â”€â”€ star_schema_warehouse.sql  # Production PostgreSQL Kimball Star Schema DDL & BI View
+â”œâ”€â”€ tests/
+â”‚   â”œâ”€â”€ test_assurance_engine.py   # Physical, thermodynamic & SHA-256 vault tests
+â”‚   â”œâ”€â”€ test_api.py                # FastAPI endpoint & arbitration contract tests
+â”‚   â””â”€â”€ test_warehouse_sql.py      # Star Schema ETL, foreign-key & SQL window tests
+â”œâ”€â”€ api.py                         # FastAPI microservice & CORS-enabled REST gateway
+â”œâ”€â”€ app.py                         # Streamlit human-in-the-loop engineering cockpit
+â”œâ”€â”€ assurance_engine.py            # Pydantic v2 validation gateway & SQLite audit vault
+â”œâ”€â”€ warehouse_analytics.py         # Incremental Star Schema ETL & window-function SQL engine
+â””â”€â”€ requirements.txt               # Python 3.12 runtime & testing dependencies
 ```
 
 # Create and activate virtual environment
@@ -134,3 +136,4 @@ uvicorn api:app --reload --port 8000
 ```
 streamlit run app.py
 ```
+
