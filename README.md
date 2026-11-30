@@ -19,22 +19,21 @@ An end-to-end, sovereign energy data engineering platform built for UK critical 
    - Persists every accepted (`VERIFIED`) and rejected (`QUARANTINED`) packet in an immutable local SQLite ledger stamped with a deterministic SHA-256 payload digest for full regulatory lineage.
 
 3. **Kimball Star Schema Data Warehouse & SQL Window Analytics (`sql/star_schema_warehouse.sql` & `warehouse_analytics.py`)**
-
    - Transforms flat cryptographic audit logs via incremental, idempotent ETL into an enterprise dimensional warehouse consisting of one central fact table and three conformed dimensions:
 
-     - **`fact_telemetry_assurance`**: 
+     - **`fact_telemetry_assurance`**:
 
-     Grain of one evaluated sensor packet, storing numerical telemetry (`pressure_bar`, `temperature_c`, `h2_purity_pct`, `flow_rate_nm3h`, `embrittlement_index`) and SHA-256 lineage keys.
+      Grain of one evaluated sensor packet, storing numerical telemetry (`pressure_bar`, `temperature_c`, `h2_purity_pct`, `flow_rate_nm3h`, `embrittlement_index`) and SHA-256 lineage keys.
 
-     - **`dim_energy_asset`**: 
+     - **`dim_energy_asset`**:
 
-     Slowly Changing Dimension (SCD Type 2) tracking UK hydrogen clusters (`UK-H2-TEES01`, `UK-H2-HUMB02`, `UK-H2-GRANG03`, `UK-H2-SOLENT04`), pipeline metallurgy grades (`API 5L X52/X60/X65`), and maximum design pressures.
+      Slowly Changing Dimension (SCD Type 2) tracking UK hydrogen clusters (`UK-H2-TEES01`, `UK-H2-HUMB02`, `UK-H2-GRANG03`, `UK-H2-SOLENT04`), pipeline metallurgy grades (`API 5L X52/X60/X65`), and maximum design pressures.
 
      - **`dim_gateway_verdict`**:
 
       Conformed rule classification dimension mapping deterministic verdicts to regulatory standards (`ISO 14687`, `ASME B31.12`, `IGEM/TD/1`).
 
-     - **`dim_date_hour`**: 
+     - **`dim_date_hour`**:
 
       Temporal grain dimension supporting shift-window (`DAY_SHIFT` / `NIGHT_SHIFT`) and quarterly slicing without runtime timestamp parsing.
    - Executes multi-table BI aggregations (`vw_regional_asset_integrity`) and SQL window functions (`LAG()` inter-packet pressure spike detection and `RANK()` asset embrittlement risk ranking).
@@ -48,41 +47,6 @@ An end-to-end, sovereign energy data engineering platform built for UK critical 
 
    - High-contrast Streamlit and Plotly control room interface allowing engineers to inspect thermodynamic operating envelopes, test edge-case sensor payloads, and audit quarantined anomalies in real time.
 
-## Repository Structure
-
-```text
-chemdata-assurance-cockpit/
-├── .github/workflows/ci.yml       # Automated GitHub Actions CI (11 pytest assertions)
-├── sql/
-│   └── star_schema_warehouse.sql  # Production PostgreSQL Kimball Star Schema DDL & BI View
-├── tests/
-│   ├── test_assurance_engine.py   # Physical, thermodynamic & SHA-256 vault tests
-│   ├── test_api.py                # FastAPI endpoint & arbitration contract tests
-│   └── test_warehouse_sql.py      # Star Schema ETL, foreign-key & SQL window tests
-├── api.py                         # FastAPI microservice & CORS-enabled REST gateway
-├── app.py                         # Streamlit human-in-the-loop engineering cockpit
-├── assurance_engine.py            # Pydantic v2 validation gateway & SQLite audit vault
-├── warehouse_analytics.py         # Incremental Star Schema ETL & window-function SQL engine
-└── requirements.txt               # Python 3.12 runtime & testing dependencies
-
-
-```
-python -m venv .venv
-source .venv/bin/activate  # On Windows: .\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-
-# Run all 11 unit, API, and SQL warehouse verification tests
-```
-pytest -v
-```
-# Launch the FastAPI microservice (Swagger UI at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs))
-
-uvicorn api:app --reload --port 8000
-
-# Launch the Streamlit Human-in-the-Loop Cockpit (http://localhost:8501)
-```
-streamlit run app.py
-```
 ## Kimball Dimensional Star Schema (ERD)
 
 ```mermaid
@@ -132,4 +96,32 @@ erDiagram
         varchar shift_window
         varchar calendar_quarter
     }
-    
+
+
+    chemdata-assurance-cockpit/
+├── .github/workflows/ci.yml       # Automated GitHub Actions CI (11 pytest assertions)
+├── sql/
+│   └── star_schema_warehouse.sql  # Production PostgreSQL Kimball Star Schema DDL & BI View
+├── tests/
+│   ├── test_assurance_engine.py   # Physical, thermodynamic & SHA-256 vault tests
+│   ├── test_api.py                # FastAPI endpoint & arbitration contract tests
+│   └── test_warehouse_sql.py      # Star Schema ETL, foreign-key & SQL window tests
+├── api.py                         # FastAPI microservice & CORS-enabled REST gateway
+├── app.py                         # Streamlit human-in-the-loop engineering cockpit
+├── assurance_engine.py            # Pydantic v2 validation gateway & SQLite audit vault
+├── warehouse_analytics.py         # Incremental Star Schema ETL & window-function SQL engine
+└── requirements.txt               # Python 3.12 runtime & testing dependencies
+
+
+python -m venv .venv
+source .venv/bin/activate  # On Windows: .\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+
+# Run all 11 unit, API, and SQL warehouse verification tests
+pytest -v
+
+# Launch the FastAPI microservice (Swagger UI at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs))
+uvicorn api:app --reload --port 8000
+
+# Launch the Streamlit Human-in-the-Loop Cockpit (http://localhost:8501)
+streamlit run app.py
