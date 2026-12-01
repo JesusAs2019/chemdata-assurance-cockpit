@@ -102,19 +102,19 @@ erDiagram
 ```
 # **Repository Structure** 
 ```   
-    chemdata-assurance-cockpit/
-â”œâ”€â”€ .github/workflows/ci.yml       # Automated GitHub Actions CI (11 pytest assertions)
-â”œâ”€â”€ sql/
-â”‚   â””â”€â”€ star_schema_warehouse.sql  # Production PostgreSQL Kimball Star Schema DDL & BI View
-â”œâ”€â”€ tests/
-â”‚   â”œâ”€â”€ test_assurance_engine.py   # Physical, thermodynamic & SHA-256 vault tests
-â”‚   â”œâ”€â”€ test_api.py                # FastAPI endpoint & arbitration contract tests
-â”‚   â””â”€â”€ test_warehouse_sql.py      # Star Schema ETL, foreign-key & SQL window tests
-â”œâ”€â”€ api.py                         # FastAPI microservice & CORS-enabled REST gateway
-â”œâ”€â”€ app.py                         # Streamlit human-in-the-loop engineering cockpit
-â”œâ”€â”€ assurance_engine.py            # Pydantic v2 validation gateway & SQLite audit vault
-â”œâ”€â”€ warehouse_analytics.py         # Incremental Star Schema ETL & window-function SQL engine
-â””â”€â”€ requirements.txt               # Python 3.12 runtime & testing dependencies
+   chemdata-assurance-cockpit/
+|-- .github/workflows/ci.yml       # Automated GitHub Actions CI (11 pytest assertions)
+|-- sql/
+|   +-- star_schema_warehouse.sql  # Production PostgreSQL Kimball Star Schema DDL & BI View
+|-- tests/
+|   |-- test_assurance_engine.py   # Physical, thermodynamic & SHA-256 vault tests
+|   |-- test_api.py                # FastAPI endpoint & arbitration contract tests
+|   +-- test_warehouse_sql.py      # Star Schema ETL, foreign-key & SQL window tests
+|-- api.py                         # FastAPI microservice & CORS-enabled REST gateway
+|-- app.py                         # Streamlit human-in-the-loop engineering cockpit
+|-- assurance_engine.py            # Pydantic v2 validation gateway & SQLite audit vault
+|-- warehouse_analytics.py         # Incremental Star Schema ETL & window-function SQL engine
++-- requirements.txt               # Python 3.12 runtime & testing dependencies
 ```
 
 # Create and activate virtual environment
@@ -138,5 +138,3 @@ uvicorn api:app --reload --port 8000
 ```
 streamlit run app.py
 ```
-
-
