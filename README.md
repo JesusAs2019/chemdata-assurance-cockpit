@@ -1,140 +1,77 @@
-﻿# ChemData Industrial Assurance & Dimensional Warehouse (Sovereign AI Edition)
+# ChemData Sovereign Hydrogen Assurance Cockpit
 
-[![Assurance Cockpit CI](https://github.com/JesusAs2019/chemdata-assurance-cockpit/actions/workflows/ci.yml/badge.svg)](https://github.com/JesusAs2019/chemdata-assurance-cockpit/actions/workflows/ci.yml)
-[![Live Swagger API](https://img.shields.io/badge/Live_API-Swagger_UI-0D9488?style=flat&logo=fastapi)](https://chemdata-assurance-cockpit.onrender.com/docs)
-[![Kimball Star Schema](https://img.shields.io/badge/Data_Warehouse-Kimball_Star_Schema-0F172A?style=flat&logo=postgresql)](https://chemdata-assurance-cockpit.onrender.com/api/v1/warehouse/analytics)
-[![Live Swagger API](https://img.shields.io/badge/Live_API-Swagger_UI-0D9488?style=flat&logo=fastapi)](https://chemdata-assurance-cockpit.onrender.com/docs)
-[![Kimball Star Schema](https://img.shields.io/badge/Data_Warehouse-Kimball_Star_Schema-0F172A?style=flat&logo=postgresql)](https://chemdata-assurance-cockpit.onrender.com/api/v1/warehouse/analytics)
+Deterministic, physics-constrained data engineering and AI assurance gateway for UK hydrogen transmission networks (`energy.chemdataai.com`), enforcing **ISO 14687 Grade D** multi-impurity contracts, real-gas compressibility (Z-factor) conservation laws, **Kimball Star Schema** dimensional warehousing, a governed **JSON-RPC 2.0 MCP server**, and **SHA-256 Merkle-tree** OT edge batch provenance.
 
-**Author:** ChemData & AI Consulting
+**Live Production API:** `https://chemdata-assurance-cockpit.onrender.com`  
+**Interactive Cockpit UI:** `https://energy.chemdataai.com`
 
-## Executive Overview
+---
 
-An end-to-end, sovereign energy data engineering platform built for UK critical hydrogen infrastructure and regulated utilities. Aligned with the UK Energy Institute's *Sovereign AI for UK Energy Security* recommendations, this repository combines deterministic edge telemetry validation, cryptographic SHA-256 audit logging, a production FastAPI microservice, and a Kimball dimensional data warehouse for enterprise SQL analytics.
+## Repository Structure
 
-## End-to-End Architecture
-
-1. **Deterministic Assurance Gateway (`assurance_engine.py`)**
-
-   - Enforces Pydantic v2 physical and chemical boundary contracts (operating pressure, line temperature, ISO 14687 Grade D hydrogen purity floor at 99.50%, static hydraulic lock detection, and high-P/T steel embrittlement thresholds) before telemetry reaches downstream predictive AI models.
-
-2. **Sovereign Cryptographic Audit Vault (`sovereign_audit_vault.db`)**
-
-   - Persists every accepted (`VERIFIED`) and rejected (`QUARANTINED`) packet in an immutable local SQLite ledger stamped with a deterministic SHA-256 payload digest for full regulatory lineage.
-
-3. **Kimball Star Schema Data Warehouse & SQL Window Analytics (`sql/star_schema_warehouse.sql` & `warehouse_analytics.py`)**
-   - Transforms flat cryptographic audit logs via incremental, idempotent ETL into an enterprise dimensional warehouse consisting of one central fact table and three conformed dimensions:
-
-     - **`fact_telemetry_assurance`**:
-
-      Grain of one evaluated sensor packet, storing numerical telemetry (`pressure_bar`, `temperature_c`, `h2_purity_pct`, `flow_rate_nm3h`, `embrittlement_index`) and SHA-256 lineage keys.
-
-     - **`dim_energy_asset`**:
-
-      Slowly Changing Dimension (SCD Type 2) tracking UK hydrogen clusters (`UK-H2-TEES01`, `UK-H2-HUMB02`, `UK-H2-GRANG03`, `UK-H2-SOLENT04`), pipeline metallurgy grades (`API 5L X52/X60/X65`), and maximum design pressures.
-
-     - **`dim_gateway_verdict`**:
-
-      Conformed rule classification dimension mapping deterministic verdicts to regulatory standards (`ISO 14687`, `ASME B31.12`, `IGEM/TD/1`).
-
-     - **`dim_date_hour`**:
-
-      Temporal grain dimension supporting shift-window (`DAY_SHIFT` / `NIGHT_SHIFT`) and quarterly slicing without runtime timestamp parsing.
-   - Executes multi-table BI aggregations (`vw_regional_asset_integrity`) and SQL window functions (`LAG()` inter-packet pressure spike detection and `RANK()` asset embrittlement risk ranking).
-
-4. **Production FastAPI Microservice (`api.py`)**
-
-   - Exposes REST endpoints with OpenAPI/Swagger documentation (`/docs`) for real-time telemetry validation (`/api/v1/assurance/evaluate`), audit ledger inspection (`/api/v1/assurance/ledger`), Kimball Star Schema BI analytics (`/api/v1/warehouse/analytics`), and UK MPAN/PSR/GDPR BNA customer arbitration (`/api/v1/cdi/arbitrate`).
-   - Live API Deployment: (https://chemdata-assurance-cockpit.onrender.com/docs)
-
-5. **Human-in-the-Loop Engineering Cockpit (`app.py`)**
-
-   - High-contrast Streamlit and Plotly control room interface allowing engineers to inspect thermodynamic operating envelopes, test edge-case sensor payloads, and audit quarantined anomalies in real time.
-
-## Kimball Dimensional Star Schema (ERD)
-```mermaid
-erDiagram
-    fact_telemetry_assurance ||--o{ dim_energy_asset : "asset_key (FK)"
-    fact_telemetry_assurance ||--o{ dim_gateway_verdict : "status_key (FK)"
-    fact_telemetry_assurance ||--o{ dim_date_hour : "date_key (FK)"
-
-    fact_telemetry_assurance {
-        bigint fact_id PK
-        int source_audit_id UK
-        int asset_key FK
-        int status_key FK
-        int date_key FK
-        numeric pressure_bar
-        numeric temperature_c
-        numeric h2_purity_pct
-        numeric flow_rate_nm3h
-        numeric embrittlement_index
-        char payload_sha256
-        timestamptz evaluated_at_utc
-    }
-
-    dim_energy_asset {
-        int asset_key PK
-        varchar asset_id
-        varchar site_region
-        varchar pipeline_grade
-        numeric max_design_pressure_bar
-        timestamptz effective_from_utc
-        timestamptz effective_to_utc
-        boolean is_current
-    }
-
-    dim_gateway_verdict {
-        int status_key PK
-        varchar gate_status
-        varchar rule_code UK
-        varchar severity_level
-        varchar regulatory_standard
-    }
-
-    dim_date_hour {
-        int date_key PK
-        date full_date
-        smallint hour_of_day
-        varchar shift_window
-        varchar calendar_quarter
-    }
-```
-# **Repository Structure** 
-```   
-   chemdata-assurance-cockpit/
-|-- .github/workflows/ci.yml       # Automated GitHub Actions CI (11 pytest assertions)
-|-- sql/
-|   +-- star_schema_warehouse.sql  # Production PostgreSQL Kimball Star Schema DDL & BI View
-|-- tests/
-|   |-- test_assurance_engine.py   # Physical, thermodynamic & SHA-256 vault tests
-|   |-- test_api.py                # FastAPI endpoint & arbitration contract tests
-|   +-- test_warehouse_sql.py      # Star Schema ETL, foreign-key & SQL window tests
-|-- api.py                         # FastAPI microservice & CORS-enabled REST gateway
-|-- app.py                         # Streamlit human-in-the-loop engineering cockpit
-|-- assurance_engine.py            # Pydantic v2 validation gateway & SQLite audit vault
-|-- warehouse_analytics.py         # Incremental Star Schema ETL & window-function SQL engine
-+-- requirements.txt               # Python 3.12 runtime & testing dependencies
+```text
+chemdata-assurance-cockpit/
+??? api.py                             # FastAPI entry point mounting REST, Warehouse, MCP, and OT Edge routers
+??? assurance_engine.py                # Deterministic ISO 14687 Grade D & real-gas Z-factor physics gate + SQLite Audit Vault
+??? warehouse_analytics.py             # Kimball Star Schema ETL & analytical window engine (3 Dimensions, 1 Fact)
+??? mcp_server.py                      # Phase 3: Governed JSON-RPC 2.0 Model Context Protocol (MCP) server (/mcp)
+??? edge_merkle_engine.py              # Phase 4: OT SCADA edge streaming simulator & SHA-256 Merkle-tree batch provenance
+??? requirements.txt                   # Production Python dependencies (FastAPI, Pydantic V2, DuckDB, pytest)
+??? render.yaml                        # Render cloud deployment blueprint
+??? .github/
+?   ??? workflows/                     # Automated CI pipeline running deterministic pytest suite on push
+??? tests/
+    ??? test_api.py                    # REST endpoint & UK utility CDI/BNA arbitration tests
+    ??? test_assurance_engine.py       # Physics gate, embrittlement, purity floor, and SHA-256 ledger tests
+    ??? test_warehouse_sql.py          # Kimball Star Schema foreign-key & transient window query tests
+    ??? test_phase1_phase2_upgrades.py # ISO 14687 multi-impurity, sulfur, CO sum, and Z-factor tests
+    ??? test_phase3_and_phase4.py      # MCP JSON-RPC 2.0 protocol & Merkle inclusion proof tests
 ```
 
-# Create and activate virtual environment
-```
+*(Note: Local BI artifacts such as `sovereign_audit_vault.db`, `bi_star_schema.db`, `bi_exports/*.parquet`, and `export_bi_star_schema.py` are excluded from version control via `.gitignore`.)*
+
+---
+
+## Core Architecture & Endpoints
+
+### 1. Deterministic Physics & Compliance Gate (`assurance_engine.py`)
+* **ISO 14687 Grade D Multi-Impurity Contract:** Enforces minimum H2 purity (>= 99.50%), total sulfur cap (<= 0.004 ppmv), combined carbon oxides (CO + HCHO + HCOOH <= 0.2 ppmv), water (<= 5.0 ppmv), oxygen (<= 5.0 ppmv), and API 5L metallurgical embrittlement thresholds.
+* **Real-Gas Z-Factor & Transient Leak Detection:** Validates volumetric flow continuity using hydrogen compressibility Z(P, T) and flags transient pressure drops exceeding -2.5 bar/min.
+* **Immutable Audit Vault:** Seals every evaluated telemetry packet with a canonical **SHA-256** digest in `telemetry_audit_log`.
+
+### 2. Kimball Star Schema Warehouse (`warehouse_analytics.py`)
+* Synchronizes audited packets into a star schema (`dim_energy_asset`, `dim_gateway_verdict`, `dim_date_hour`, and `fact_telemetry_assurance`) for SQL window analytics and zero-driver Parquet export to **Power BI Desktop**.
+
+### 3. Governed JSON-RPC 2.0 MCP Server (`mcp_server.py`)
+* **Endpoint:** `POST /mcp` (Protocol `2025-03-26`)
+* **Authentication:** Optional header-based enterprise lockdown via `X-MCP-API-Key` (configured through the `MCP_API_KEY` environment variable).
+* **Exposed Tools & Resources:**
+  * `validate_hydrogen_telemetry` - Evaluates live telemetry against ISO 14687 and logs SHA-256 lineage.
+  * `query_star_schema_integrity` - Syncs the audit vault and returns regional integrity summaries.
+  * `verify_audit_digest` - Proves regulatory lineage for a 64-character SHA-256 payload digest.
+  * `chemdata://standards/iso-14687-grade-d` & `chemdata://compliance/uk-bna-arbitration-rules` - Machine-readable compliance contracts.
+
+### 4. OT Edge Streaming & Merkle-Tree Provenance (`edge_merkle_engine.py`)
+* `POST /api/v1/edge/simulate-stream` - Simulates multi-cluster UK SCADA telemetry batches (`UK-H2-TEES01`, `UK-H2-HUMBER02`, `UK-H2-GRANG03`, `UK-H2-SOLENT04`), injects controlled fault modes, syncs the star schema, and seals a **64-character SHA-256 Batch Merkle Root**.
+* `POST /api/v1/edge/verify-merkle-proof` - Deterministically verifies any single packet's Merkle inclusion branch against the sealed batch root.
+
+---
+
+## Local Setup & Verification
+
+```bash
+# 1. Activate virtual environment and install dependencies
 python -m venv .venv
-source .venv/bin/activate  # On Windows: .\.venv\Scripts\Activate.ps1
-```
-# Dependency Installation
-```
+.venv\Scripts\activate
 pip install -r requirements.txt
-```
-# Run all 11 unit, API, and SQL warehouse verification tests
-```
-pytest -v
-```
-# Launch the FastAPI microservice (Swagger UI at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs))
-```
+
+# 2. Run the full 21-test deterministic verification suite
+python -m pytest -v
+
+# 3. Start the local FastAPI server
 uvicorn api:app --reload --port 8000
 ```
-# Launch the Streamlit Human-in-the-Loop Cockpit (http://localhost:8501)
-```
-streamlit run app.py
-```
+
+---
+
+**Author:** Jean Pierre Assiana - CEO & Principal Founder, **ChemData & AI Consulting Ltd** (London, United Kingdom)
