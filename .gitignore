@@ -4,3 +4,7 @@ __pycache__/
 *.db
 *.sqlite
 .DS_Store
+
+bi_star_schema.db
+bi_exports/
+export_bi_star_schema.py

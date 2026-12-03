@@ -294,3 +294,24 @@ def arbitrate_customer_activation(record: CdiArbitrationRequest) -> CdiArbitrati
         cdc_hash_diff=cdc_hash_diff,
         sftp_manifest=manifest_payload,
     )
+
+import os
+from mcp_server import create_mcp_router
+from edge_merkle_engine import create_edge_merkle_router
+
+# Phase 3: Governed JSON-RPC 2.0 MCP Server Endpoint
+app.include_router(
+    create_mcp_router(
+        vault=vault,
+        warehouse=warehouse,
+        required_api_key=os.getenv("MCP_API_KEY"),
+    )
+)
+
+# Phase 4: OT Edge Streaming Simulation & Merkle-Tree Batch Provenance
+app.include_router(
+    create_edge_merkle_router(
+        vault=vault,
+        warehouse=warehouse,
+    )
+)
