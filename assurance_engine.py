@@ -162,7 +162,7 @@ class SovereignAuditVault:
             conn.execute(
                 """
                 INSERT INTO telemetry_audit_log
-                (ingested_at_utc, asset_id, payload_hash, gate_status, reason, raw_json)
+                (ingested_at_utc, asset_id, payload_sha256, gate_status, reason, raw_json)
                 VALUES (?, ?, ?, ?, ?, ?)
                 """,
                 (ingested_at, asset_id, payload_hash, status, reason, serialized),
